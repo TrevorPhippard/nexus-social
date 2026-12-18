@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package profile.v1;
+
+option go_package = "github.com/nexus-social/proto/gen/profile/v1;profilev1";
+
+service ProfileService {
+  rpc GetProfile(GetProfileRequest) returns (ProfileResponse);
+  rpc BatchGetProfiles(BatchGetProfilesRequest) returns (BatchGetProfilesResponse);
+  rpc UpdateProfile(UpdateProfileRequest) returns (ProfileResponse);
+  rpc GetPresignedUploadURL(GetPresignedUploadURLRequest) returns (GetPresignedUploadURLResponse);
+  rpc GetPhotos(GetPhotosRequest) returns (GetPhotosResponse);
+}
+
+message Profile {
+  string user_id = 1;
+  string username = 2;
+  string display_name = 3;
+  string bio = 4;
+  string avatar_url = 5;
+  repeated string photos = 6;
+  string updated_at = 7;
+}
+
+message GetProfileRequest {
+  string user_id = 1;
+}
+
+message BatchGetProfilesRequest {
+  repeated string user_ids = 1;
+}
+
+message BatchGetProfilesResponse {
+  map<string, Profile> profiles = 1;
+}
+
+message ProfileResponse {
+  Profile profile = 1;
+}
+
+message UpdateProfileRequest {
+  string user_id = 1;
+  string display_name = 2;
+  string bio = 3;
+  string avatar_key = 4;
+  string add_photo_key = 5;
+}
+
+message GetPresignedUploadURLRequest {
+  string user_id = 1;
+  string file_name = 2;
+  string content_type = 3;
+  string category = 4;
+}
+
+message GetPresignedUploadURLResponse {
+  string upload_url = 1;
+  string object_key = 2;
+  string public_read_url = 3;
+  int64 expires_in_seconds = 4;
+}
+
+message GetPhotosRequest {
+  string user_id = 1;
+}
+
+message PhotoItem {
+  string object_key = 1;
+  string signed_url = 2;
+}
+
+message GetPhotosResponse {
+  repeated PhotoItem photos = 1;
+}

@@ -1,0 +1,4 @@
+CREATE DATABASE auth_db;
+CREATE DATABASE profile_db;
+CREATE DATABASE social_db;
+CREATE DATABASE feed_db;

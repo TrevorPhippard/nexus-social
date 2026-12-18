@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package social.v1;
+
+option go_package = "github.com/nexus-social/proto/gen/social/v1;socialv1";
+
+service SocialService {
+  rpc FollowUser(FollowUserRequest) returns (FollowResponse);
+  rpc UnfollowUser(UnfollowUserRequest) returns (FollowResponse);
+  rpc AcceptFriendRequest(AcceptFriendRequestMsg) returns (FollowResponse);
+  rpc GetFriends(GetFriendsRequest) returns (UserListResponse);
+  rpc GetPendingRequests(GetPendingRequestsRequest) returns (UserListResponse);
+  rpc IsFriend(IsFriendRequest) returns (IsFriendResponse);
+  rpc GetFollowers(GetFollowersRequest) returns (UserListResponse);
+}
+
+message FollowUserRequest {
+  string actor_id = 1;
+  string target_id = 2;
+}
+
+message UnfollowUserRequest {
+  string actor_id = 1;
+  string target_id = 2;
+}
+
+message AcceptFriendRequestMsg {
+  string actor_id = 1;
+  string requester_id = 2;
+}
+
+message FollowResponse {
+  bool success = 1;
+  string status = 2;
+}
+
+message GetFriendsRequest {
+  string user_id = 1;
+}
+
+message GetPendingRequestsRequest {
+  string user_id = 1;
+}
+
+message GetFollowersRequest {
+  string user_id = 1;
+}
+
+message RelationshipEdge {
+  string user_id = 1;
+  string status = 2;
+  string established_at = 3;
+}
+
+message UserListResponse {
+  repeated RelationshipEdge edges = 1;
+}
+
+message IsFriendRequest {
+  string user_id = 1;
+  string target_id = 2;
+}
+
+message IsFriendResponse {
+  bool is_friend = 1;
+  string status = 2;
+}

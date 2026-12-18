@@ -1,0 +1,144 @@
+{
+  "services": [
+    {
+      "id": "gateway",
+      "name": "graphql-gateway",
+      "address": "gateway",
+      "port": 8080,
+      "tags": ["graphql", "http", "edge"],
+      "check": {
+        "id": "gateway-healthz",
+        "name": "GraphQL Gateway /healthz",
+        "http": "http://gateway:8080/healthz",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
+      "id": "auth-service",
+      "name": "auth-service",
+      "address": "auth-service",
+      "port": 9001,
+      "tags": ["grpc", "auth"],
+      "check": {
+        "id": "auth-healthz",
+        "name": "Auth Service /healthz",
+        "http": "http://auth-service:9101/healthz",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
+      "id": "profile-service",
+      "name": "profile-service",
+      "address": "profile-service",
+      "port": 9002,
+      "tags": ["grpc", "profile", "minio", "kafka"],
+      "check": {
+        "id": "profile-healthz",
+        "name": "Profile Service /healthz",
+        "http": "http://profile-service:9102/healthz",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
+      "id": "social-service",
+      "name": "social-service",
+      "address": "social-service",
+      "port": 9003,
+      "tags": ["grpc", "social"],
+      "check": {
+        "id": "social-healthz",
+        "name": "Social Service /healthz",
+        "http": "http://social-service:9103/healthz",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
+      "id": "feed-service",
+      "name": "feed-service",
+      "address": "feed-service",
+      "port": 9004,
+      "tags": ["grpc", "feed", "redis", "kafka"],
+      "check": {
+        "id": "feed-healthz",
+        "name": "Feed Service /healthz",
+        "http": "http://feed-service:9104/healthz",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
+      "id": "outbox-relay",
+      "name": "outbox-relay",
+      "address": "outbox-relay",
+      "port": 9105,
+      "tags": ["worker", "outbox", "kafka"],
+      "check": {
+        "id": "outbox-relay-healthz",
+        "name": "Outbox Relay /healthz",
+        "http": "http://outbox-relay:9105/healthz",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
+      "id": "postgres",
+      "name": "postgres",
+      "address": "postgres",
+      "port": 5432,
+      "tags": ["infra", "database"],
+      "check": {
+        "id": "postgres-tcp",
+        "name": "PostgreSQL TCP",
+        "tcp": "postgres:5432",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
+      "id": "redis",
+      "name": "redis",
+      "address": "redis",
+      "port": 6379,
+      "tags": ["infra", "cache"],
+      "check": {
+        "id": "redis-tcp",
+        "name": "Redis TCP",
+        "tcp": "redis:6379",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
+      "id": "kafka",
+      "name": "kafka",
+      "address": "kafka",
+      "port": 9092,
+      "tags": ["infra", "messaging"],
+      "check": {
+        "id": "kafka-tcp",
+        "name": "Kafka Broker TCP",
+        "tcp": "kafka:9092",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
+      "id": "minio",
+      "name": "minio",
+      "address": "minio",
+      "port": 9000,
+      "tags": ["infra", "object-storage"],
+      "check": {
+        "id": "minio-health",
+        "name": "MinIO Readiness",
+        "http": "http://minio:9000/minio/health/live",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    }
+  ]
+}

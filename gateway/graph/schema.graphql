@@ -1,0 +1,131 @@
+scalar Time
+
+type AuthPayload {
+  accessToken: String!
+  refreshToken: String!
+  expiresIn: Int!
+  user: User!
+}
+
+type User {
+  id: ID!
+  email: String!
+  username: String!
+  roles: [String!]!
+}
+
+type Profile {
+  userId: ID!
+  username: String!
+  displayName: String!
+  bio: String!
+  avatarUrl: String!
+  photos: [String!]!
+  isFriend: Boolean!
+  relationshipStatus: String!
+  updatedAt: String!
+}
+
+type Post {
+  id: ID!
+  authorId: ID!
+  author: Profile!
+  content: String!
+  mediaUrl: String
+  likeCount: Int!
+  commentCount: Int!
+  likedByMe: Boolean!
+  comments: [Comment!]!
+  createdAt: String!
+}
+
+type Comment {
+  id: ID!
+  postId: ID!
+  authorId: ID!
+  author: Profile!
+  parentId: ID
+  content: String!
+  createdAt: String!
+}
+
+type FeedConnection {
+  items: [Post!]!
+  nextCursor: String
+  hasMore: Boolean!
+}
+
+type PresignedUpload {
+  uploadUrl: String!
+  objectKey: String!
+  publicReadUrl: String!
+  expiresInSeconds: Int!
+}
+
+type FriendConnection {
+  user: Profile!
+  status: String!
+  establishedAt: String!
+}
+
+type MutationStatus {
+  success: Boolean!
+  status: String!
+}
+
+type LikeResult {
+  postId: ID!
+  likeCount: Int!
+  liked: Boolean!
+}
+
+input RegisterInput {
+  email: String!
+  username: String!
+  password: String!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+input UpdateProfileInput {
+  displayName: String
+  bio: String
+  avatarKey: String
+  addPhotoKey: String
+}
+
+input CreatePostInput {
+  content: String!
+  mediaKey: String
+}
+
+input AddCommentInput {
+  postId: ID!
+  parentId: ID
+  content: String!
+}
+
+type Query {
+  me: User
+  profile(userId: ID!): Profile!
+  feed(limit: Int = 10, cursor: String): FeedConnection!
+  friendsList(userId: ID): [FriendConnection!]!
+  pendingFriendRequests: [FriendConnection!]!
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(input: LoginInput!): AuthPayload!
+  refreshToken(token: String!): AuthPayload!
+  updateProfile(input: UpdateProfileInput!): Profile!
+  uploadPhotoURL(fileName: String!, contentType: String!, category: String = "post_media"): PresignedUpload!
+  createPost(input: CreatePostInput!): Post!
+  likePost(postId: ID!): LikeResult!
+  addComment(input: AddCommentInput!): Comment!
+  followUser(targetUserId: ID!): MutationStatus!
+  unfollowUser(targetUserId: ID!): MutationStatus!
+  acceptFriendRequest(requesterId: ID!): MutationStatus!
+}

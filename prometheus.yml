@@ -1,0 +1,34 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+scrape_configs:
+  - job_name: "graphql-gateway"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["gateway:8080"]
+
+  - job_name: "auth-service"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["auth-service:9101"]
+
+  - job_name: "profile-service"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["profile-service:9102"]
+
+  - job_name: "social-service"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["social-service:9103"]
+
+  - job_name: "feed-service"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["feed-service:9104"]
+
+  - job_name: "outbox-relay"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["outbox-relay:9105"]

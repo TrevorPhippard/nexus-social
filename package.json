@@ -1,0 +1,5 @@
+{
+  "devDependencies": {
+    "@graphql-codegen/cli": "^7.4.6"
+  }
+}

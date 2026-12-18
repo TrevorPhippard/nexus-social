@@ -1,0 +1,54 @@
+services:
+  e2e-runner:
+    image: alpine:3.20
+    container_name: nexus-e2e-runner
+    profiles:
+      - test
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: nexus
+      PGPASSWORD: nexus
+      GATEWAY_URL: http://gateway:8080/query
+      GATEWAY_HEALTH_URL: http://gateway:8080/healthz
+      PROMETHEUS_URL: http://prometheus:9090/-/healthy
+    volumes:
+      - ./scripts:/work/scripts:ro
+      - ./services:/work/services:ro
+    working_dir: /work
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      gateway:
+        condition: service_started
+      prometheus:
+        condition: service_started
+    command:
+      - /bin/sh
+      - -euo
+      - pipefail
+      - -c
+      - |
+        apk add --no-cache postgresql-client curl jq
+
+        echo "Waiting for GraphQL Gateway healthz endpoint..."
+        for i in $(seq 1 30); do
+          if curl -sf "$GATEWAY_HEALTH_URL" >/dev/null 2>&1; then
+            break
+          fi
+          sleep 2
+        done
+        curl -sf "$GATEWAY_HEALTH_URL" >/dev/null
+
+        echo "Applying database schemas and seeding records..."
+        /bin/sh /work/scripts/migrate-all.sh
+
+        echo "Executing end-to-end test suite..."
+        chmod +x /work/scripts/e2e-test.sh
+        /bin/sh /work/scripts/e2e-test.sh

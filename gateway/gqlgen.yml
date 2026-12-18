@@ -1,0 +1,31 @@
+schema:
+  - graph/schema.graphql
+
+exec:
+  filename: graph/generated.go
+  package: graph
+
+model:
+  filename: graph/model/models_gen.go
+  package: model
+
+resolver:
+  layout: follow-schema
+  dir: graph
+  package: graph
+
+models:
+  Post:
+    fields:
+      author:
+        resolver: true
+      comments:
+        resolver: true
+  Comment:
+    fields:
+      author:
+        resolver: true
+  FriendConnection:
+    fields:
+      user:
+        resolver: true
