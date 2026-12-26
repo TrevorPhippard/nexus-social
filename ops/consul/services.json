@@ -1,15 +1,29 @@
 {
   "services": [
     {
+      "id": "envoy",
+      "name": "envoy-api-gateway",
+      "address": "envoy",
+      "port": 8080,
+      "tags": ["envoy", "edge", "http"],
+      "check": {
+        "id": "envoy-ready",
+        "name": "Envoy Edge /ready",
+        "http": "http://envoy:9901/ready",
+        "interval": "10s",
+        "timeout": "3s"
+      }
+    },
+    {
       "id": "gateway",
       "name": "graphql-gateway",
       "address": "gateway",
-      "port": 8080,
-      "tags": ["graphql", "http", "edge"],
+      "port": 8085,
+      "tags": ["graphql", "http"],
       "check": {
         "id": "gateway-healthz",
         "name": "GraphQL Gateway /healthz",
-        "http": "http://gateway:8080/healthz",
+        "http": "http://gateway:8085/healthz",
         "interval": "10s",
         "timeout": "3s"
       }

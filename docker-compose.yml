@@ -253,20 +253,37 @@ services:
       dockerfile: gateway/Dockerfile
     container_name: nexus-gateway
     environment:
-      HTTP_ADDR: ":8080"
+      HTTP_ADDR: ":8085"
+      TRUST_ENVOY_HEADERS: "true"
       JWT_SECRET: ${JWT_SECRET:-super-secret-nexus-key-change-in-production-2026}
       JWT_ISSUER: nexus-auth
       AUTH_GRPC_ADDR: auth-service:9001
       PROFILE_GRPC_ADDR: profile-service:9002
       SOCIAL_GRPC_ADDR: social-service:9003
       FEED_GRPC_ADDR: feed-service:9004
-    ports:
-      - "8080:8080"
+    expose:
+      - "8085"
     depends_on:
       - auth-service
       - profile-service
       - social-service
       - feed-service
+
+  envoy:
+    image: envoyproxy/envoy:v1.31-latest
+    container_name: nexus-envoy
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-super-secret-nexus-key-change-in-production-2026}
+      JWT_ISSUER: nexus-auth
+      ENVOY_LOG_LEVEL: info
+    volumes:
+      - ./ops/envoy:/etc/envoy:ro
+    entrypoint: ["/bin/sh", "/etc/envoy/entrypoint.sh"]
+    ports:
+      - "8080:8080"
+      - "9901:9901"
+    depends_on:
+      - gateway
 
   frontend:
     build:
@@ -278,7 +295,7 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      - gateway
+      - envoy
 
 volumes:
   pgdata:

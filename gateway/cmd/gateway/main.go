@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -27,9 +28,10 @@ func main() {
 	logger := observability.NewLogger("graphql-gateway", getEnv("LOG_LEVEL", "info"))
 	metrics := observability.NewMetrics("graphql-gateway")
 
-	httpAddr := getEnv("HTTP_ADDR", ":8080")
+	httpAddr := getEnv("HTTP_ADDR", ":8085")
 	jwtSecret := getEnv("JWT_SECRET", "super-secret-nexus-key-change-in-production-2026")
 	jwtIssuer := getEnv("JWT_ISSUER", "nexus-auth")
+	trustEnvoy := strings.EqualFold(getEnv("TRUST_ENVOY_HEADERS", "true"), "true")
 
 	authConn := dialGRPC(getEnv("AUTH_GRPC_ADDR", "localhost:9001"), logger)
 	defer authConn.Close()
@@ -50,7 +52,7 @@ func main() {
 	}
 
 	gqlSrv := handler.NewDefaultServer(graph.NewExecutableSchema(graph.Config{Resolvers: resolver}))
-	verifier := auth.NewVerifier(jwtSecret, jwtIssuer)
+	verifier := auth.NewVerifier(jwtSecret, jwtIssuer, trustEnvoy)
 
 	loaderMiddleware := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -60,7 +62,7 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/query", corsMiddleware(verifier.Middleware(loaderMiddleware(gqlSrv))))
+	mux.Handle("/query", verifier.Middleware(loaderMiddleware(gqlSrv)))
 	mux.Handle("/playground", playground.Handler("Nexus Social GraphQL", "/query"))
 	mux.Handle("/metrics", promhttp.Handler())
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -78,7 +80,7 @@ func main() {
 	defer stop()
 
 	go func() {
-		logger.Info("starting GraphQL gateway", "addr", httpAddr)
+		logger.Info("starting internal GraphQL gateway", "addr", httpAddr, "trust_envoy", trustEnvoy)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Error("HTTP server failed", "error", err)
 			stop()
@@ -99,24 +101,6 @@ func dialGRPC(addr string, logger interface{ Error(string, ...any) }) *grpc.Clie
 		os.Exit(1)
 	}
 	return conn
-}
-
-func corsMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
-		if origin == "" {
-			origin = "http://localhost:3000"
-		}
-		w.Header().Set("Access-Control-Allow-Origin", origin)
-		w.Header().Set("Access-Control-Allow-Credentials", "true")
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
 }
 
 func getEnv(key, fallback string) string {

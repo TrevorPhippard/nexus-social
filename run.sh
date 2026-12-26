@@ -114,7 +114,7 @@ migrate_and_seed() {
 
 start_services() {
   log "Building and starting Go microservices, outbox-relay, gateway, and observability stack..."
-  $COMPOSE_CMD up -d --build auth-service profile-service social-service feed-service outbox-relay gateway prometheus grafana redpanda-console consul adminer
+  $COMPOSE_CMD up -d --build auth-service profile-service social-service feed-service outbox-relay gateway envoy prometheus grafana redpanda-console consul adminer
 
   if [ -d "frontend" ]; then
     log "Installing frontend dependencies and starting Next.js dev server..."

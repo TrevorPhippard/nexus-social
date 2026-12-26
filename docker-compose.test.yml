@@ -9,8 +9,8 @@ services:
       PGPORT: "5432"
       PGUSER: nexus
       PGPASSWORD: nexus
-      GATEWAY_URL: http://gateway:8080/query
-      GATEWAY_HEALTH_URL: http://gateway:8080/healthz
+      GATEWAY_URL: http://envoy:8080/query
+      GATEWAY_HEALTH_URL: http://envoy:8080/healthz
       PROMETHEUS_URL: http://prometheus:9090/-/healthy
     volumes:
       - ./scripts:/work/scripts:ro
@@ -25,6 +25,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      envoy:
+        condition: service_started
       gateway:
         condition: service_started
       prometheus:

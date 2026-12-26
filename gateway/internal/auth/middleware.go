@@ -2,6 +2,8 @@ package auth
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -14,7 +16,7 @@ type ctxKey string
 
 const userCtxKey ctxKey = "gateway_auth_user"
 
-// Identity represents the authenticated caller extracted from a JWT.
+// Identity represents the authenticated caller extracted from Envoy headers or a JWT.
 type Identity struct {
 	UserID   string
 	Email    string
@@ -30,21 +32,24 @@ type claims struct {
 	jwt.RegisteredClaims
 }
 
-// Verifier validates JWT access tokens.
+// Verifier resolves caller Identity either from Envoy-verified headers or local JWT verification.
 type Verifier struct {
-	secret []byte
-	issuer string
+	secret            []byte
+	issuer            string
+	trustEnvoyHeaders bool
 }
 
-// NewVerifier constructs a Verifier.
-func NewVerifier(secret, issuer string) *Verifier {
+// NewVerifier constructs a Verifier. When trustEnvoyHeaders is true, Envoy handles JWT
+// cryptographic validation at the edge and forwards verified claims via x-jwt-payload / x-user-*.
+func NewVerifier(secret, issuer string, trustEnvoyHeaders bool) *Verifier {
 	return &Verifier{
-		secret: []byte(secret),
-		issuer: issuer,
+		secret:            []byte(secret),
+		issuer:            issuer,
+		trustEnvoyHeaders: trustEnvoyHeaders,
 	}
 }
 
-// Verify parses and validates an access token string.
+// Verify parses and validates an access token string locally (used when running without Envoy).
 func (v *Verifier) Verify(tokenStr string) (*Identity, error) {
 	parsed, err := jwt.ParseWithClaims(tokenStr, &claims{}, func(token *jwt.Token) (any, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
@@ -67,17 +72,23 @@ func (v *Verifier) Verify(tokenStr string) (*Identity, error) {
 	}, nil
 }
 
-// Middleware extracts Bearer tokens (or nexus_access_token cookie), attaches Identity to context,
-// and injects x-user-id / x-roles outgoing gRPC metadata.
+// Middleware extracts verified identity (from Envoy headers when enabled, or local JWT fallback),
+// attaches Identity to context, and injects x-user-id / x-roles outgoing gRPC metadata.
 func (v *Verifier) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := extractToken(r)
-		if token != "" {
-			if id, err := v.Verify(token); err == nil {
-				ctx := context.WithValue(r.Context(), userCtxKey, id)
-				ctx = grpcutil.InjectOutgoingUserContext(ctx, id.UserID, id.Roles)
-				r = r.WithContext(ctx)
+		var id *Identity
+		if v.trustEnvoyHeaders {
+			id = identityFromEnvoyHeaders(r)
+		} else if token := extractToken(r); token != "" {
+			if parsed, err := v.Verify(token); err == nil {
+				id = parsed
 			}
+		}
+
+		if id != nil && id.UserID != "" {
+			ctx := context.WithValue(r.Context(), userCtxKey, id)
+			ctx = grpcutil.InjectOutgoingUserContext(ctx, id.UserID, id.Roles)
+			r = r.WithContext(ctx)
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -87,6 +98,48 @@ func (v *Verifier) Middleware(next http.Handler) http.Handler {
 func IdentityFromContext(ctx context.Context) (*Identity, bool) {
 	id, ok := ctx.Value(userCtxKey).(*Identity)
 	return id, ok && id != nil
+}
+
+func identityFromEnvoyHeaders(r *http.Request) *Identity {
+	if encoded := strings.TrimSpace(r.Header.Get("X-Jwt-Payload")); encoded != "" {
+		raw, err := decodeBase64URL(encoded)
+		if err == nil {
+			var c claims
+			if err := json.Unmarshal(raw, &c); err == nil && c.UserID != "" {
+				return &Identity{
+					UserID:   c.UserID,
+					Email:    c.Email,
+					Username: c.Username,
+					Roles:    c.Roles,
+				}
+			}
+		}
+	}
+
+	if uid := strings.TrimSpace(r.Header.Get("X-User-Id")); uid != "" {
+		var roles []string
+		if rawRoles := strings.TrimSpace(r.Header.Get("X-User-Roles")); rawRoles != "" {
+			for _, part := range strings.Split(rawRoles, ",") {
+				if trimmed := strings.TrimSpace(part); trimmed != "" {
+					roles = append(roles, trimmed)
+				}
+			}
+		}
+		return &Identity{
+			UserID:   uid,
+			Email:    strings.TrimSpace(r.Header.Get("X-User-Email")),
+			Username: strings.TrimSpace(r.Header.Get("X-User-Username")),
+			Roles:    roles,
+		}
+	}
+	return nil
+}
+
+func decodeBase64URL(s string) ([]byte, error) {
+	if b, err := base64.RawURLEncoding.DecodeString(s); err == nil {
+		return b, nil
+	}
+	return base64.URLEncoding.DecodeString(s)
 }
 
 func extractToken(r *http.Request) string {

@@ -4,7 +4,8 @@
 
 ```mermaid
 flowchart LR
-    Client["Next.js App Router + TanStack Query (:3000)"] -->|GraphQL over HTTP| GW["gqlgen Gateway (:8080)"]
+    Client["Next.js App Router + TanStack Query (:3000)"] -->|GraphQL over HTTP| Envoy["Envoy Edge API Gateway (:8080 / :9901)"]
+    Envoy -->|Verified headers + rate limit + CORS| GW["gqlgen GraphQL Engine (:8085)"]
     GW -->|gRPC + x-user-id metadata| Auth["auth-service (:9001)"]
     GW -->|gRPC + BatchGetProfiles DataLoader| Profile["profile-service (:9002)"]
     GW -->|gRPC| Social["social-service (:9003)"]
@@ -34,6 +35,7 @@ flowchart LR
 
 | Tool | URL | Role |
 | :--- | :--- | :--- |
+| **Envoy Admin / Stats** | `http://localhost:9901` | Edge proxy config, `/ready`, and `/stats/prometheus` scraped by Prometheus |
 | **Redpanda Console** | `http://localhost:8081` | Lightweight Kafka UI (replaces Kafdrop) for topics, consumer lag, and CloudEvents JSON inspection |
 | **Consul** | `http://localhost:8500` | Service catalog & live `/healthz` / TCP health checks (`ops/consul/services.json`) |
 | **Adminer** | `http://localhost:8082` | Lightweight PostgreSQL admin UI (replaces pgAdmin) across `auth_db`, `profile_db`, `social_db`, `feed_db` |
